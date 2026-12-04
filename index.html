@@ -1,0 +1,1612 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>霍格沃茨之遗 · 互动大地图</title>
+<style>
+:root{
+  --ink:#0a0d11; --ink2:#0e131a; --ink3:#131a23;
+  --line:#2a2418; --line2:#3a3122;
+  --gold:#c8a45c; --gold2:#e6cf9a; --gold-dim:#8c7550;
+  --paper:#efe4c8; --text:#e7dfcd; --text2:#a99d86; --text3:#7d7362;
+  --red:#8c2f39;
+  --shadow:0 18px 50px rgba(0,0,0,.55);
+  --serif:"Cinzel",Georgia,"Times New Roman","Songti SC","STSong","Source Han Serif SC","Noto Serif SC",serif;
+  --sans:"Inter","Helvetica Neue",Arial,"PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{background:var(--ink);color:var(--text);font-family:var(--sans);overflow:hidden;-webkit-font-smoothing:antialiased}
+button{font-family:inherit;color:inherit;background:none;border:none;cursor:pointer}
+::-webkit-scrollbar{width:8px;height:8px}
+::-webkit-scrollbar-thumb{background:#2b2519;border-radius:8px}
+::-webkit-scrollbar-thumb:hover{background:#3d3524}
+::-webkit-scrollbar-track{background:transparent}
+#app{display:grid;grid-template-columns:336px 1fr;height:100vh;height:100dvh}
+/* ---------- sidebar ---------- */
+#panel{position:relative;display:flex;flex-direction:column;min-height:0;
+  background:radial-gradient(120% 60% at 0% 0%,#1a212c 0%,#0f141b 55%,#0b0f14 100%);
+  border-right:1px solid var(--line)}
+#panel:after{content:"";position:absolute;top:0;right:-1px;width:1px;height:100%;
+  background:linear-gradient(180deg,transparent,rgba(200,164,92,.35),transparent);pointer-events:none}
+.brand{display:flex;align-items:center;gap:12px;padding:22px 20px 16px}
+.crest{position:relative;width:44px;height:44px;border-radius:50%;flex:0 0 auto;display:grid;place-items:center;
+  background:radial-gradient(circle at 35% 30%,#2b3444,#12171f 70%);border:1px solid rgba(200,164,92,.55);
+  box-shadow:0 0 0 1px rgba(0,0,0,.6),inset 0 0 14px rgba(200,164,92,.18)}
+.crest span{font-size:19px;color:var(--gold2);text-shadow:0 0 12px rgba(230,207,154,.55)}
+.brand h1{font-family:var(--serif);font-size:19px;font-weight:600;letter-spacing:.14em;color:#f2e8d2;line-height:1.2}
+.brand p{margin-top:5px;font-size:9px;letter-spacing:.28em;color:var(--gold-dim);text-transform:uppercase}
+.tabs{display:flex;gap:6px;padding:0 16px 14px}
+.tab{flex:1;padding:9px 4px;border:1px solid #262a33;border-radius:7px;background:rgba(255,255,255,.02);
+  font-size:12px;color:var(--text2);transition:.18s;letter-spacing:.02em}
+.tab:hover{border-color:#3c4350;color:var(--text)}
+.tab.on{background:linear-gradient(180deg,rgba(200,164,92,.22),rgba(200,164,92,.06));
+  border-color:rgba(200,164,92,.62);color:#f6ecd6;box-shadow:0 0 18px rgba(200,164,92,.14) inset}
+.search{position:relative;padding:0 16px 12px}
+.search input{width:100%;height:36px;border-radius:8px;background:#0b0f15;border:1px solid #232a34;
+  color:var(--text);font-size:12.5px;padding:0 12px 0 32px;outline:none;transition:.18s}
+.search input::placeholder{color:#5d6470}
+.search input:focus{border-color:rgba(200,164,92,.6);box-shadow:0 0 0 3px rgba(200,164,92,.08)}
+.search .ico{position:absolute;left:27px;top:11px;width:14px;height:14px;opacity:.5;pointer-events:none}
+.results{position:absolute;left:16px;right:16px;top:48px;max-height:290px;overflow:auto;border-radius:9px;
+  background:rgba(13,18,24,.98);border:1px solid #2d3542;box-shadow:var(--shadow);z-index:30;display:none}
+.results.on{display:block}
+.res{display:flex;align-items:center;gap:9px;padding:8px 11px;font-size:12px;cursor:pointer;border-bottom:1px solid rgba(255,255,255,.04)}
+.res:hover{background:rgba(200,164,92,.09)}
+.res .rn{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.res .rc{font-size:10px;color:var(--text3);flex:0 0 auto}
+.res .none{color:var(--text3);padding:12px;font-size:12px}
+.layers{flex:1;min-height:0;overflow-y:auto;padding:0 10px 8px}
+.grp{border-top:1px solid rgba(255,255,255,.055);padding:0 6px}
+.grp:first-child{border-top:none}
+.gh{display:flex;align-items:center;gap:8px;padding:11px 4px 9px;cursor:pointer;user-select:none}
+.gh .caret{width:9px;height:9px;border-right:1.5px solid var(--text3);border-bottom:1.5px solid var(--text3);
+  transform:rotate(-45deg);transition:.2s;flex:0 0 auto}
+.grp.closed .caret{transform:rotate(-135deg)}
+.gh .gname{flex:1;font-size:10.5px;letter-spacing:.2em;color:var(--gold-dim);text-transform:uppercase}
+.gh .gcount{font-size:10px;color:#4f5866}
+.gh .gall{font-size:10px;color:#5b6572;border:1px solid #2b3340;border-radius:5px;padding:2px 6px}
+.gh .gall:hover{color:var(--gold2);border-color:rgba(200,164,92,.5)}
+.grp.closed .cats{display:none}
+.cats{padding-bottom:6px}
+.cat{display:flex;align-items:center;gap:9px;padding:6px 7px;border-radius:6px;cursor:pointer;transition:.12s}
+.cat:hover{background:rgba(255,255,255,.045)}
+.cat .dot{width:8px;height:8px;border-radius:50%;flex:0 0 auto;box-shadow:0 0 0 1px rgba(0,0,0,.4)}
+.cat .nm{flex:1;font-size:12.5px;color:#cfc7b6;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cat .ct{font-size:10.5px;color:#5e6673;font-variant-numeric:tabular-nums}
+.cat.off{opacity:.38}
+.cat.off .nm{text-decoration:line-through;text-decoration-color:rgba(255,255,255,.25)}
+.cat .solo{opacity:0;font-size:9px;color:var(--gold-dim);border:1px solid #2b3340;border-radius:4px;padding:1px 4px}
+.cat:hover .solo{opacity:1}
+.cat .solo:hover{color:var(--gold2);border-color:rgba(200,164,92,.55)}
+.pfoot{display:flex;gap:8px;padding:12px 16px 16px;border-top:1px solid rgba(255,255,255,.06)}
+.pfoot button{flex:1;height:32px;border-radius:7px;border:1px solid #2a3240;font-size:11.5px;color:var(--text2);transition:.16s}
+.pfoot button:hover{color:#f2e8d2;border-color:rgba(200,164,92,.55);background:rgba(200,164,92,.08)}
+/* ---------- stage ---------- */
+#stage{position:relative;min-width:0;overflow:hidden;background:radial-gradient(130% 90% at 50% 35%,#141a23 0%,#0b0f14 45%,#06080b 100%)}
+#map{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab;touch-action:none}
+#map.drag{cursor:grabbing}
+#vignette{position:absolute;inset:0;pointer-events:none;
+  box-shadow:inset 0 0 90px 10px rgba(4,6,9,.5);transition:opacity .3s}
+.pill{position:absolute;display:flex;align-items:center;gap:8px;background:rgba(10,14,19,.72);
+  border:1px solid rgba(200,164,92,.22);border-radius:10px;backdrop-filter:blur(12px);box-shadow:0 8px 26px rgba(0,0,0,.4)}
+#crumb{top:16px;left:18px;padding:9px 15px}
+#crumb b{font-family:var(--serif);font-size:13.5px;letter-spacing:.1em;color:#f2e8d2;font-weight:600}
+#crumb i{width:1px;height:12px;background:rgba(200,164,92,.32);display:block}
+#crumb span{font-size:10.5px;color:var(--text3);letter-spacing:.08em}
+.tools{position:absolute;top:16px;right:18px;display:flex;gap:8px;align-items:center}
+.tbtn{height:34px;min-width:34px;padding:0 11px;border-radius:9px;border:1px solid rgba(200,164,92,.22);
+  background:rgba(10,14,19,.72);backdrop-filter:blur(12px);font-size:11.5px;color:var(--text2);
+  display:flex;align-items:center;gap:7px;transition:.16s;box-shadow:0 8px 22px rgba(0,0,0,.35)}
+.tbtn:hover{color:#f4ead4;border-color:rgba(200,164,92,.6);background:rgba(26,22,15,.85)}
+.tbtn.on{color:#f7edd8;border-color:rgba(200,164,92,.75);background:linear-gradient(180deg,rgba(200,164,92,.28),rgba(200,164,92,.1))}
+.tbtn .gl{font-size:13px;line-height:1}
+.zoombar{position:absolute;right:18px;bottom:212px;display:flex;flex-direction:column;gap:1px;
+  background:rgba(10,14,19,.78);border:1px solid rgba(200,164,92,.22);border-radius:10px;overflow:hidden;backdrop-filter:blur(12px)}
+.zoombar button{width:38px;height:38px;font-size:17px;color:var(--text2);transition:.15s}
+.zoombar button:hover{background:rgba(200,164,92,.14);color:#f6ecd6}
+.zoombar button+button{border-top:1px solid rgba(255,255,255,.07)}
+#expbar{position:absolute;right:18px;bottom:16px;display:flex;gap:8px}
+.menu{position:absolute;right:0;bottom:46px;width:224px;background:rgba(12,16,22,.98);border:1px solid #2d3542;
+  border-radius:10px;box-shadow:var(--shadow);overflow:hidden;display:none}
+.menu.on{display:block}
+.menu button{display:block;width:100%;text-align:left;padding:11px 14px;font-size:12px;color:var(--text2);
+  border-bottom:1px solid rgba(255,255,255,.05)}
+.menu button:hover{background:rgba(200,164,92,.1);color:#f6ecd6}
+.menu button small{display:block;font-size:10px;color:#5e6673;margin-top:3px}
+#hud{position:absolute;left:18px;bottom:18px;display:flex;gap:14px;align-items:center;
+  font-size:10.5px;color:#7d7461;letter-spacing:.06em;pointer-events:none}
+#hud b{color:#a89a7f;font-weight:600;font-variant-numeric:tabular-nums}
+#minimap{position:absolute;right:18px;bottom:60px;width:186px;border-radius:10px;overflow:hidden;
+  border:1px solid rgba(200,164,92,.25);box-shadow:0 12px 30px rgba(0,0,0,.55);background:#0a0d11;cursor:crosshair}
+#mini{display:block;width:186px;height:auto}
+#tip{position:absolute;z-index:40;pointer-events:none;max-width:250px;padding:8px 11px;border-radius:8px;
+  background:rgba(9,12,17,.95);border:1px solid rgba(200,164,92,.3);box-shadow:var(--shadow);
+  font-size:12px;color:#f0e6d0;opacity:0;transform:translateY(6px);transition:opacity .12s,transform .12s}
+#tip.on{opacity:1;transform:none}
+#tip small{display:block;margin-top:3px;font-size:10px;color:#8b8271;letter-spacing:.04em}
+/* ---------- drawer ---------- */
+#drawer{position:fixed;top:0;right:0;bottom:0;width:404px;max-width:92vw;z-index:60;
+  background:linear-gradient(180deg,rgba(15,20,27,.985),rgba(9,12,17,.995));border-left:1px solid rgba(200,164,92,.3);
+  box-shadow:-24px 0 60px rgba(0,0,0,.6);transform:translateX(103%);transition:transform .32s cubic-bezier(.22,.7,.25,1);
+  display:flex;flex-direction:column;overflow:hidden}
+#drawer.on{transform:none}
+.dhead{padding:20px 22px 14px;border-bottom:1px solid rgba(255,255,255,.07);position:relative}
+.dchip{display:inline-flex;align-items:center;gap:6px;font-size:10px;letter-spacing:.14em;color:var(--gold2);
+  text-transform:uppercase;padding:3px 8px;border:1px solid rgba(200,164,92,.35);border-radius:20px;background:rgba(200,164,92,.08)}
+.dchip i{width:6px;height:6px;border-radius:50%;display:block}
+.dhead h2{margin:11px 0 4px;font-family:var(--serif);font-size:20px;letter-spacing:.04em;color:#f5ecd8;line-height:1.35;font-weight:600}
+.dhead h3{margin-top:2px;font-size:11.5px;color:#8d8574;letter-spacing:.06em;font-weight:400}
+.dclose{position:absolute;top:16px;right:16px;width:28px;height:28px;border-radius:7px;border:1px solid #2b3340;
+  color:#8b8271;font-size:14px;line-height:1}
+.dclose:hover{border-color:rgba(200,164,92,.55);color:#f2e8d2}
+.dbody{flex:1;overflow-y:auto;padding:18px 22px 26px}
+.dsec{margin-bottom:20px}
+.dsec h4{font-size:10px;letter-spacing:.22em;color:var(--gold-dim);text-transform:uppercase;margin-bottom:9px}
+.dtext{font-size:13px;line-height:1.85;color:#c7bfae;white-space:pre-wrap;word-break:break-word}
+.dtext b{color:#efe2c4;font-weight:600}
+.dtext em{color:var(--gold2);font-style:normal}
+.gallery{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.shot{position:relative;border-radius:8px;overflow:hidden;border:1px solid #2a3240;cursor:zoom-in;background:#0b0f15;aspect-ratio:16/10}
+.shot img{width:100%;height:100%;object-fit:cover;display:block;transition:.25s}
+.shot:hover img{transform:scale(1.05);opacity:.9}
+.drow{display:flex;gap:8px;flex-wrap:wrap}
+.dlink{display:inline-flex;align-items:center;gap:6px;padding:8px 12px;border-radius:8px;font-size:11.5px;
+  border:1px solid #2a3240;color:#b6ad9a;text-decoration:none;transition:.16s}
+.dlink:hover{border-color:rgba(200,164,92,.55);color:#f2e8d2;background:rgba(200,164,92,.08)}
+/* ---------- lightbox / toast / boot ---------- */
+#lightbox{position:fixed;inset:0;z-index:90;background:rgba(4,6,9,.96);display:none;align-items:center;justify-content:center;
+  flex-direction:column;gap:14px;backdrop-filter:blur(6px)}
+#lightbox.on{display:flex}
+#lightbox img{max-width:88vw;max-height:80vh;border-radius:6px;box-shadow:0 30px 80px rgba(0,0,0,.7);border:1px solid rgba(200,164,92,.2)}
+#lightbox .lbcap{font-size:11.5px;color:#8d8574;letter-spacing:.08em}
+#lightbox .lbnav{position:absolute;top:50%;transform:translateY(-50%);width:44px;height:64px;border-radius:8px;
+  border:1px solid rgba(255,255,255,.12);color:#c9c0ad;font-size:20px;background:rgba(0,0,0,.35)}
+#lightbox .lbnav:hover{border-color:rgba(200,164,92,.6);color:#fff}
+#lbprev{left:22px} #lbnext{right:22px}
+#toast{position:fixed;left:50%;bottom:34px;transform:translate(-50%,20px);z-index:95;padding:10px 18px;border-radius:9px;
+  background:rgba(16,21,28,.97);border:1px solid rgba(200,164,92,.4);color:#f0e6d0;font-size:12px;
+  box-shadow:var(--shadow);opacity:0;pointer-events:none;transition:.25s}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+#boot{position:fixed;inset:0;z-index:120;background:radial-gradient(circle at 50% 45%,#151b24,#070a0e 70%);
+  display:grid;place-items:center;transition:opacity .6s,visibility .6s}
+#boot.off{opacity:0;visibility:hidden}
+.bootin{text-align:center}
+.bootin .rune{width:58px;height:58px;margin:0 auto 20px;border-radius:50%;border:1px solid rgba(200,164,92,.25);
+  border-top-color:var(--gold2);animation:spin 1.6s linear infinite}
+.bootin .rune:after{content:"✦";display:block;line-height:56px;color:var(--gold2);font-size:18px;animation:spin 4s linear infinite reverse}
+@keyframes spin{to{transform:rotate(360deg)}}
+.bootin h1{font-family:var(--serif);font-size:17px;letter-spacing:.3em;color:#e8dcc0;margin-bottom:10px}
+.bootin p{font-size:10px;letter-spacing:.24em;color:#5f5747;text-transform:uppercase}
+/* mobile */
+@media (max-width:900px){
+  #app{grid-template-columns:1fr}
+  #panel{position:fixed;left:0;top:0;bottom:0;width:300px;z-index:70;transform:translateX(-102%);transition:transform .3s}
+  #panel.on{transform:none}
+  #drawer{width:100%;max-width:100%}
+  .tools .tlabel{display:none}
+  #minimap{width:132px;bottom:52px} #mini{width:132px}
+}
+#atLayer{position:absolute;left:0;top:0;transform-origin:0 0;--z:1}
+#atDots{position:absolute;left:0;top:0;right:0;bottom:0;pointer-events:none}
+.atdot{position:absolute;pointer-events:auto;cursor:pointer;transform:translate(-50%,-50%) scale(calc(1 / var(--z)));
+  display:flex;align-items:center;justify-content:center;min-width:22px;height:22px;padding:0 6px;border-radius:11px;
+  background:rgba(232,220,190,.94);border:1.5px solid #6c5730;color:#241a0c;font-size:11.5px;font-weight:700;
+  box-shadow:0 2px 8px rgba(0,0,0,.45);white-space:nowrap}
+.atdot:hover{background:#fff8e4;border-color:#c8a45c;z-index:5}
+#atLayer.lbl .atdot em,.atdot:hover em,.atdot.on em{display:block}
+.atdot.on{background:#c8a45c;color:#1a1206}
+.atdot em{display:none;position:absolute;top:22px;left:50%;transform:translateX(-50%);font-style:normal;font-size:10.5px;
+  font-weight:600;color:#2a1f10;background:rgba(240,231,208,.9);padding:1px 5px;border-radius:4px;white-space:nowrap;
+  box-shadow:0 1px 4px rgba(0,0,0,.3)}
+.atpanel{width:0;flex:0 0 auto;overflow:hidden;border-left:1px solid var(--line);background:rgba(10,13,17,.92);
+  display:flex;flex-direction:column;transition:width .18s}
+.atpanel.on{width:330px}
+.aph{display:flex;align-items:baseline;gap:8px;padding:14px 16px 10px;border-bottom:1px solid var(--line)}
+.aph b{font-family:var(--serif);font-size:14px;color:var(--gold2);letter-spacing:.06em}
+.aph span{font-size:11px;color:var(--text3);flex:1}
+#apClose{color:var(--text3);font-size:13px}
+.apf{display:flex;flex-wrap:wrap;gap:6px;padding:10px 14px;border-bottom:1px solid var(--line)}
+.apf button{font-size:11px;padding:3px 9px;border-radius:9px;border:1px solid var(--line2);color:var(--text2)}
+.apf button.on{background:rgba(200,164,92,.16);color:var(--gold2);border-color:rgba(200,164,92,.5)}
+.apl{flex:1;overflow:auto;padding:6px 0}
+.apl .row{display:flex;align-items:center;gap:8px;padding:7px 16px;font-size:12.5px;color:var(--text2);cursor:pointer}
+.apl .row:hover{background:rgba(200,164,92,.07);color:var(--text)}
+.apl .row i{width:7px;height:7px;border-radius:50%;flex:0 0 auto}
+.apl .row em{font-style:normal;margin-left:auto;font-size:10px;color:var(--text3)}
+.apl .none{padding:18px 16px;font-size:12px;color:var(--text3)}
+/* ---------- atlas (手绘图册) ---------- */
+#atlas{position:fixed;inset:0;z-index:70;display:none;flex-direction:column;
+  background:radial-gradient(120% 90% at 50% 30%,#151c26,#080b10 72%)}
+#atlas.on{display:flex}
+.athead{display:flex;align-items:center;justify-content:space-between;gap:16px;
+  padding:13px 20px;border-bottom:1px solid var(--line);background:rgba(10,13,17,.55)}
+.att b{font-family:var(--serif);font-size:16px;letter-spacing:.1em;color:var(--gold2)}
+#atSub{display:block;margin-top:4px;font-size:11.5px;letter-spacing:.04em;color:var(--text3)}
+.atbtns{display:flex;gap:8px;align-items:center}
+.atbody{flex:1;display:flex;min-height:0}
+.atlist{width:238px;flex:0 0 auto;overflow:auto;border-right:1px solid var(--line);padding:8px 0}
+.atlist button{display:flex;align-items:baseline;gap:8px;width:100%;padding:8px 16px;text-align:left;
+  font-size:12.8px;color:var(--text2);border-left:2px solid transparent;transition:background .15s,color .15s}
+.atlist button em{font-style:normal;font-size:10px;color:var(--text3);letter-spacing:.02em;flex:1;text-align:right;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.atlist button:hover{background:rgba(200,164,92,.06);color:var(--text)}
+.atlist button.on{background:rgba(200,164,92,.12);color:var(--gold2);border-left-color:var(--gold)}
+.atlist .grp{padding:12px 16px 5px;font-size:10px;letter-spacing:.2em;color:var(--gold-dim);text-transform:uppercase}
+.atview{flex:1;position:relative;overflow:hidden;cursor:grab;background:#0a0d11}
+.atview.grabbing{cursor:grabbing}
+#atImg{position:absolute;left:0;top:0;max-width:none;transform-origin:0 0;pointer-events:none;
+  user-select:none;-webkit-user-drag:none;box-shadow:0 30px 70px rgba(0,0,0,.55);border:1px solid rgba(200,164,92,.22)}
+</style>
+</head>
+<body>
+<div id="app">
+  <aside id="panel">
+    <header class="brand">
+      <div class="crest"><span>✦</span></div>
+      <div>
+        <h1>霍格沃茨之遗</h1>
+        <p>Interactive World Atlas</p>
+      </div>
+    </header>
+    <div class="tabs" id="tabs"></div>
+    <div class="search">
+      <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="#9d9585" stroke-width="2"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg>
+      <input id="q" type="text" placeholder="搜索地点 / 任务 / 宝箱…" autocomplete="off" spellcheck="false">
+      <div class="results" id="results"></div>
+    </div>
+    <div class="layers" id="layers"></div>
+    <div class="pfoot">
+      <button id="allOn">显示全部</button>
+      <button id="allOff">隐藏全部</button>
+      <button id="allReset">还原</button>
+    </div>
+  </aside>
+  <main id="stage">
+    <canvas id="map"></canvas>
+    <div id="vignette"></div>
+    <div class="pill" id="crumb"><b>世界地图</b><i></i><span id="crumbSub">14 个区域</span></div>
+    <div class="tools">
+      <button class="tbtn" id="btnLabels" title="区域文字 (L)"><span class="gl">Aa</span><span class="tlabel">区域文字</span></button>
+      <button class="tbtn" id="btnCam" title="场景截图 (C)"><span class="gl">▣</span><span class="tlabel">场景截图</span></button>
+      <button class="tbtn" id="btnAtlas" title="城堡手绘图册 (M)"><span class="gl">◫</span><span class="tlabel">手绘图</span></button>
+      <button class="tbtn" id="btnGallery" title="截图图鉴 (G)"><span class="gl">▤</span><span class="tlabel">图鉴</span></button>
+      <button class="tbtn" id="btnLang" title="中文 / English (T)"><span class="gl">中</span><span class="tlabel">语言</span></button>
+      <button class="tbtn" id="btnBare" title="只看地图 (B)"><span class="gl">◻</span><span class="tlabel">纯地图</span></button>
+      <button class="tbtn" id="btnExport" title="导出 PNG"><span class="gl">⬇</span><span class="tlabel">导出</span></button>
+    </div>
+    <div class="zoombar">
+      <button id="zin" title="放大 (+)">+</button>
+      <button id="zout" title="缩小 (−)">−</button>
+      <button id="zfit" title="适应窗口 (0)" style="font-size:13px">⤢</button>
+    </div>
+    <div id="minimap"><canvas id="mini"></canvas></div>
+    <div id="hud"><span>缩放 <b id="hudZoom">100%</b></span><span>标记 <b id="hudCount">0</b></span><span id="hudHint">滚轮缩放 · 拖拽平移 · 双击放大</span></div>
+    <div id="tip"></div>
+  </main>
+</div>
+<aside id="drawer">
+  <div class="dhead">
+    <div class="dchip"><i></i><span id="dCat">分类</span></div>
+    <h2 id="dTitle">地点</h2>
+    <h3 id="dSub"></h3>
+    <button class="dclose" id="dClose">✕</button>
+  </div>
+  <div class="dbody" id="dBody"></div>
+</aside>
+<div id="lightbox">
+  <button class="lbnav" id="lbprev">‹</button>
+  <img id="lbimg" alt="">
+  <div class="lbcap" id="lbcap"></div>
+  <button class="lbnav" id="lbnext">›</button>
+</div>
+<div id="atlas">
+  <div class="athead">
+    <div class="att">
+      <b>霍格沃茨城堡 · 手绘图册</b>
+      <span id="atSub">33 张分区平面图 · 制图 game-maps.com</span>
+    </div>
+    <div class="atbtns">
+      <button class="tbtn" id="atFit" title="适应窗口">⤢ 适应</button>
+      <button class="tbtn" id="atOne" title="原始尺寸">1:1</button>
+      <button class="tbtn" id="atClose" title="关闭 (Esc)">✕</button>
+    </div>
+  </div>
+  <div class="atbody">
+    <div class="atlist" id="atList"></div>
+    <div class="atview" id="atView">
+      <div id="atLayer"><img id="atImg" alt=""><div id="atDots"></div></div>
+    </div>
+    <div class="atpanel" id="atPanel">
+      <div class="aph"><b id="apTitle">分区</b><span id="apSub"></span><button id="apClose">✕</button></div>
+      <div class="apf" id="apFilters"></div>
+      <div class="apl" id="apList"></div>
+    </div>
+  </div>
+</div>
+<div id="toast"></div>
+<div id="boot"><div class="bootin"><div class="rune"></div><h1>霍格沃茨之遗</h1><p>正在展开地图…</p></div></div>
+<script>
+window.__HL_WEB__ = 1;
+window.__hlBoot = Promise.all([
+  fetch('data.json').then(function(r){return r.json();}),
+  fetch('refs.json').then(function(r){return r.json();}),
+  fetch('atlas.json').then(function(r){return r.json();})
+]).then(function(res){
+  window.__HLDATA__ = res[0];
+  window.__HLREFS__ = res[1];
+  window.__HLATLAS__ = res[2];
+  window.__HLIMG__ = { world: 'assets/map_world.webp', hogwarts: 'assets/map_hogwarts.webp', hogsmeade: 'assets/map_hogsmeade.webp' };
+  var imgs = {};
+  window.__HLATLAS__.items.forEach(function(it){ imgs[it.k] = 'assets/atlas/' + it.k + '.webp'; });
+  window.__HLATLASIMG__ = imgs;
+  return true;
+}).catch(function(e){ console.error('boot failed', e); });
+</script>
+<script>
+(async function(){ await window.__hlBoot;
+(function(){
+"use strict";
+var D = window.__HLDATA__, IMG = window.__HLIMG__;
+var MAPS = {}, IMGOBJ = {};
+D.maps.forEach(function(m){
+  m.byCat = {}; m.cats.forEach(function(c){ m.byCat[c.id] = c; });
+  m.mediaCount = 0;
+  m.points.forEach(function(p){ if(p.m) m.mediaCount++; });
+  MAPS[m.id] = m;
+});
+var DEFAULT_ON = {loc:1, que:1, foe:1};
+var STORE = "hlmap.v2";
+var GROUP_ORDER = ["地点","收集品","任务","物品","生物与敌人","其他"];
+var SERIF = "Georgia,\"Songti SC\",\"STSong\",\"Noto Serif SC\",serif";
+var SANS = "\"Inter\",\"Helvetica Neue\",Arial,\"PingFang SC\",\"Microsoft YaHei\",sans-serif";
+
+/* ---------- state ---------- */
+var st = load() || { map:"world", labels:true, cams:true, bare:false, views:{}, off:{} };
+if(!MAPS[st.map]) st.map = "world";
+if(!st.views) st.views = {};
+if(!st.off) st.off = {};
+if(!st.lang) st.lang = "cn";
+function dispName(p){ return st.lang === "en" ? (p.t || p.cn || "") : (p.cn || p.t || ""); }
+
+function defaultOff(m){
+  var ids = [];
+  m.cats.forEach(function(c){ if(!DEFAULT_ON[c.gi]) ids.push(c.id); });
+  return ids;
+}
+function offSet(m){
+  if(!st.off[m.id]) st.off[m.id] = defaultOff(m);
+  var s = {};
+  st.off[m.id].forEach(function(id){ s[id] = 1; });
+  return s;
+}
+function isOn(m, id){ return !offSet(m)[id]; }
+function setOn(m, id, on){
+  var o = offSet(m);
+  if(on) delete o[id]; else o[id] = 1;
+  st.off[m.id] = Object.keys(o).map(Number);
+  save();
+}
+function save(){ try{ localStorage.setItem(STORE, JSON.stringify(st)); }catch(e){} }
+function load(){
+  try{
+    var raw = localStorage.getItem(STORE);
+    return raw ? JSON.parse(raw) : null;
+  }catch(e){ return null; }
+}
+
+/* ---------- dom ---------- */
+var $ = function(id){ return document.getElementById(id); };
+var stage = $("stage"), cv = $("map"), ctx = cv.getContext("2d");
+var tiny = $("mini"), tctx = tiny.getContext("2d");
+var VW = 0, VH = 0, DPR = 1, hits = [], visibleCount = 0, raf = 0;
+
+/* ---------- view helpers ---------- */
+function m(){ return MAPS[st.map]; }
+function view(){
+  var mm = m();
+  if(!st.views[mm.id]) st.views[mm.id] = homeView(mm);
+  return st.views[mm.id];
+}
+function homeView(mm){
+  var v = fitView(mm);
+  var zoomIn = { hogwarts: 1.55, hogsmeade: 1.0, world: 1.0 }[mm.id] || 1;
+  if(zoomIn === 1) return v;
+  var z = v.z * zoomIn;
+  var cx = mm.w * (mm.id === 'hogwarts' ? 0.48 : 0.5), cy = mm.h * (mm.id === 'hogwarts' ? 0.46 : 0.5);
+  return { tx: VW/2 - cx*z, ty: VH/2 - cy*z, z: z };
+}
+function fitView(mm){
+  var z = Math.min(VW / mm.w, VH / mm.h) * 0.94;
+  return { tx:(VW - mm.w * z) / 2, ty:(VH - mm.h * z) / 2, z:z };
+}
+function fitZ(){ return Math.min(VW / m().w, VH / m().h); }
+function clampView(v){
+  var mm = m();
+  var minZ = Math.min(fitZ() * 0.55, 0.5), maxZ = 7;
+  v.z = Math.max(minZ, Math.min(maxZ, v.z));
+  var iw = mm.w * v.z, ih = mm.h * v.z;
+  var padX = VW * 0.62, padY = VH * 0.62;
+  if(iw < VW) v.tx = (VW - iw) / 2; else v.tx = Math.min(padX, Math.max(VW - iw - padX, v.tx));
+  if(ih < VH) v.ty = (VH - ih) / 2; else v.ty = Math.min(padY, Math.max(VH - ih - padY, v.ty));
+  return v;
+}
+function schedule(){ if(raf) return; raf = requestAnimationFrame(function(){ raf = 0; draw(); }); }
+
+/* ---------- drawing ---------- */
+function lum(hex){
+  var h = hex.replace("#","");
+  var r = parseInt(h.substr(0,2),16), g = parseInt(h.substr(2,2),16), b = parseInt(h.substr(4,2),16);
+  return (0.299*r + 0.587*g + 0.114*b) / 255;
+}
+function roundRect(c, x, y, w, h, r){
+  c.beginPath();
+  c.moveTo(x+r, y); c.lineTo(x+w-r, y); c.quadraticCurveTo(x+w, y, x+w, y+r);
+  c.lineTo(x+w, y+h-r); c.quadraticCurveTo(x+w, y+h, x+w-r, y+h);
+  c.lineTo(x+r, y+h); c.quadraticCurveTo(x, y+h, x, y+h-r);
+  c.lineTo(x, y+r); c.quadraticCurveTo(x, y, x+r, y);
+  c.closePath();
+}
+function badge(c, x, y, r, cat, k){
+  var light = lum(cat.c) > 0.62;
+  c.save();
+  c.beginPath(); c.arc(x, y, r, 0, 6.2832);
+  c.fillStyle = cat.c;
+  c.shadowColor = "rgba(6,9,12,.6)"; c.shadowBlur = 7*k; c.shadowOffsetY = 1.5*k;
+  c.fill();
+  c.restore();
+  c.lineWidth = Math.max(1, 1.5*k);
+  c.strokeStyle = "rgba(252,247,236,.86)";
+  c.beginPath(); c.arc(x, y, r, 0, 6.2832); c.stroke();
+  if(cat.gl){
+    c.fillStyle = light ? "#221a0c" : "#fdf9f0";
+    c.font = "600 " + Math.round(r*1.28) + "px " + SANS;
+    c.textAlign = "center"; c.textBaseline = "middle";
+    c.fillText(cat.gl, x, y + r*0.06);
+  }
+}
+function clusterBadge(c, x, y, n, k){
+  var r = (8.6 + Math.min(7, Math.log(n) / Math.LN2 * 1.55)) * k;
+  c.save();
+  c.beginPath(); c.arc(x, y, r, 0, 6.2832);
+  c.fillStyle = "rgba(240,230,206,.95)";
+  c.shadowColor = "rgba(6,9,12,.65)"; c.shadowBlur = 9*k; c.shadowOffsetY = 2*k;
+  c.fill();
+  c.restore();
+  c.lineWidth = Math.max(1, 1.7*k);
+  c.strokeStyle = "rgba(150,116,58,.95)";
+  c.beginPath(); c.arc(x, y, r, 0, 6.2832); c.stroke();
+  c.fillStyle = "#2a2114";
+  c.font = "700 " + Math.round(r*0.95) + "px " + SANS;
+  c.textAlign = "center"; c.textBaseline = "middle";
+  c.fillText(n > 99 ? "99+" : String(n), x, y + r*0.04);
+}
+function cameraBadge(c, x, y, k){
+  var w = 17*k, h = 13*k;
+  c.save();
+  roundRect(c, x - w/2, y - h/2, w, h, 3*k);
+  c.fillStyle = "rgba(20,30,38,.94)";
+  c.shadowColor = "rgba(6,9,12,.6)"; c.shadowBlur = 6*k; c.shadowOffsetY = 1.5*k;
+  c.fill();
+  c.restore();
+  c.lineWidth = Math.max(1, 1.3*k);
+  c.strokeStyle = "rgba(232,209,158,.95)";
+  roundRect(c, x - w/2, y - h/2, w, h, 3*k); c.stroke();
+  c.beginPath(); c.arc(x, y + 0.4*k, 3.1*k, 0, 6.2832);
+  c.fillStyle = "#f3e6c9"; c.fill();
+  c.beginPath(); c.arc(x, y + 0.4*k, 1.5*k, 0, 6.2832);
+  c.fillStyle = "rgba(20,30,38,.95)"; c.fill();
+}
+function regionLabel(c, x, y, text, k, alpha){
+  if(alpha <= 0.02) return;
+  c.save();
+  c.globalAlpha = alpha;
+  c.textAlign = "center"; c.textBaseline = "middle";
+  c.font = "600 " + Math.round(14*k) + "px " + SERIF;
+  try{ c.letterSpacing = Math.round(2*k) + "px"; }catch(e){}
+  c.lineWidth = 3.4*k; c.strokeStyle = "rgba(247,240,222,.75)";
+  c.strokeText(text, x, y);
+  c.fillStyle = "rgba(60,42,20,.92)";
+  c.fillText(text, x, y);
+  c.restore();
+}
+function isLbl(mm, cid){
+  var lc = mm.labelCats;
+  return !!(lc && lc.indexOf(cid) >= 0);
+}
+function placeLabel(c, x, y, text, k, dim){
+  c.save();
+  c.textAlign = "center"; c.textBaseline = "middle";
+  c.font = "600 " + Math.round(12.5*k) + "px " + SERIF;
+  c.lineWidth = 3*k; c.strokeStyle = "rgba(250,244,228," + (dim? "0.55":"0.85") + ")";
+  c.strokeText(text, x, y);
+  c.fillStyle = dim ? "rgba(56,42,24,.72)" : "rgba(42,31,16,.95)";
+  c.fillText(text, x, y);
+  c.restore();
+}
+
+function drawInto(c, v, o){
+  var mm = m(), img = IMGOBJ[mm.id];
+  var k = o.k || 1;
+  var lz = Math.max(0.85, Math.min(1.75, Math.pow(Math.max(0.2, v.z / fitZ()), 0.42)));
+  c.clearRect(0, 0, v.w, v.h);
+  if(o.bg !== false){ c.fillStyle = o.bg || "#070a0e"; c.fillRect(0, 0, v.w, v.h); }
+  if(img && img.complete){
+    c.save();
+    c.shadowColor = "rgba(0,0,0,.55)"; c.shadowBlur = 44*k; c.shadowOffsetY = 6*k;
+    c.fillStyle = "#14100a";
+    c.fillRect(v.tx, v.ty, mm.w*v.z, mm.h*v.z);
+    c.restore();
+    c.imageSmoothingEnabled = true; c.imageSmoothingQuality = "high";
+    c.drawImage(img, v.tx, v.ty, mm.w*v.z, mm.h*v.z);
+    c.lineWidth = 1;
+    c.strokeStyle = "rgba(200,164,92,.22)";
+    c.strokeRect(v.tx + 0.5, v.ty + 0.5, mm.w*v.z - 1, mm.h*v.z - 1);
+  }
+  var localHits = [];
+  var count = 0;
+  var placed = [];
+  function free(x, y, w2, h2){
+    for(var z2=0;z2<placed.length;z2++){
+      var r2 = placed[z2];
+      if(Math.abs(x - r2.x) * 2 < (w2 + r2.w) && Math.abs(y - r2.y) * 2 < (h2 + r2.h)) return false;
+    }
+    placed.push({x:x, y:y, w:w2, h:h2});
+    return true;
+  }
+  if(o.markers){
+    var cell = 44 / 1;
+    var buckets = {}, order = [];
+    var offIds = offSet(mm);
+    for(var j=0;j<mm.points.length;j++){
+      var p = mm.points[j];
+      var cat = mm.byCat[p.c];
+      if(!cat || offIds[p.c] || cat.text || isLbl(mm, p.c)) continue;
+      var sx = v.tx + p.x*v.z, sy = v.ty + p.y*v.z;
+      if(sx < -60 || sy < -60 || sx > v.w + 60 || sy > v.h + 60) continue;
+      count++;
+      if(o.cluster && v.z / fitZ() < 1.9){
+        var key = Math.floor(sx/cell) + ":" + Math.floor(sy/cell);
+        if(!buckets[key]){ buckets[key] = {sx:0, sy:0, n:0, p:p, cat:cat}; order.push(buckets[key]); }
+        var b = buckets[key]; b.n++; b.sx += sx; b.sy += sy;
+      } else {
+        order.push({x:sx, y:sy, n:1, p:p, cat:cat});
+      }
+    }
+    for(var q=0;q<order.length;q++){
+      var it = order[q];
+      if(it.n === 1){
+        badge(c, it.x, it.y, 8.4*k, it.cat, k);
+        localHits.push({x:it.x, y:it.y, r:10*k, kind:"pt", p:it.p, cat:it.cat});
+      } else {
+        var cx = it.sx/it.n, cy = it.sy/it.n;
+        clusterBadge(c, cx, cy, it.n, k);
+        localHits.push({x:cx, y:cy, r:(13+Math.min(9, Math.log(it.n)/Math.LN2*2.2))*k, kind:"cl", cx:cx, cy:cy, n:it.n});
+      }
+    }
+    if(o.cams){
+      var camBoxes = [];
+      for(var w2=0;w2<mm.points.length;w2++){
+        var pp = mm.points[w2];
+        if(!pp.m) continue;
+        var cat2 = mm.byCat[pp.c];
+        if(!cat2) continue;
+        var ax = v.tx + pp.x*v.z, ay = v.ty + pp.y*v.z;
+        if(ax < -30 || ay < -30 || ax > v.w + 30 || ay > v.h + 30) continue;
+        var bx = ax + 11*k, by = ay - 10*k, bw2 = 16*k, bh2 = 14*k;
+        var crowded = false;
+        for(var z4=0;z4<camBoxes.length;z4++){
+          var cb2 = camBoxes[z4];
+          if(Math.abs(bx - cb2.x) * 2 < (bw2 + cb2.w) && Math.abs(by - cb2.y) * 2 < (bh2 + cb2.h)){ crowded = true; break; }
+        }
+        if(crowded) continue;
+        camBoxes.push({x:bx, y:by, w:bw2, h:bh2});
+        cameraBadge(c, bx, by, k);
+        localHits.push({x:bx, y:by, r:11*k, kind:"pt", p:pp, cat:cat2});
+      }
+    }
+    for(var t=0;t<mm.points.length;t++){
+      var tp = mm.points[t];
+      var tc = mm.byCat[tp.c];
+      if(!tc || !(tc.text || isLbl(mm, tp.c)) || offIds[tp.c]) continue;
+      var tx2 = v.tx + tp.x*v.z, ty2 = v.ty + tp.y*v.z;
+      if(tx2 < -80 || ty2 < -30 || tx2 > v.w + 80 || ty2 > v.h + 30) continue;
+      var lab = st.lang === 'en' ? (tp.t || tp.cn) : (tp.cn || tp.t);
+      if(!free(tx2, ty2, lab.length * 13 * k * lz, 16 * k * lz)) continue;
+      placeLabel(c, tx2, ty2, lab, k*lz, !tp.cn);
+      localHits.push({x:tx2, y:ty2, r:34*k, kind:"pt", p:tp, cat:tc});
+      count++;
+    }
+  }
+  if(o.labels && mm.regions.length){
+    var fade = v.z / fitZ();
+    var al = 1;
+    if(fade > 2.2) al = Math.max(0, 1 - (fade - 2.2) / 1.5);
+    var boxes = [];
+    for(var i2=0;i2<mm.regions.length;i2++){
+      var rg2 = mm.regions[i2];
+      var lx2 = v.tx + rg2.x*v.z, ly2 = v.ty + rg2.y*v.z;
+      var rtxt = st.lang === 'en' ? (rg2.t || rg2.cn) : (rg2.cn || rg2.t);
+      var perCh = /[\u4e00-\u9fa5]/.test(rtxt) ? 15 : 9;
+      var bw = rtxt.length * perCh * k * lz, bh = 22 * k * lz;
+      var clash = false;
+      for(var z3=0;z3<boxes.length;z3++){
+        var bb = boxes[z3];
+        if(Math.abs(lx2 - bb.x) * 2 < (bw + bb.w) && Math.abs(ly2 - bb.y) * 2 < (bh + bb.h)){ clash = true; break; }
+      }
+      if(clash) continue;
+      boxes.push({x:lx2, y:ly2, w:bw, h:bh});
+      regionLabel(c, lx2, ly2, rtxt, k*lz, al*0.92);
+    }
+  }
+  hits = localHits;
+  visibleCount = count;
+  return localHits;
+}
+
+function draw(){
+  var mm = m();
+  var v = view();
+  clampView(v);
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  var showMarks = !st.bare;
+  drawInto(ctx, {tx:v.tx, ty:v.ty, z:v.z, w:VW, h:VH}, {
+    markers: showMarks, labels: showMarks && st.labels, cams: showMarks && st.cams, cluster: true, k: 1, bg: false
+  });
+  $("hudZoom").textContent = Math.round(v.z / fitZ() * 100) + "%";
+  $("hudCount").textContent = String(visibleCount);
+  drawMini();
+}
+
+function drawMini(){
+  var mm = m(), v = view();
+  var w = tiny.clientWidth || 186;
+  var h = Math.round(w * mm.h / mm.w);
+  if(tiny.width !== w*2){ tiny.width = w*2; tiny.height = h*2; }
+  tiny.style.height = h + "px";
+  tctx.setTransform(2,0,0,2,0,0);
+  tctx.clearRect(0,0,w,h);
+  var img = IMGOBJ[mm.id];
+  if(img) tctx.drawImage(img, 0, 0, w, h);
+  var sx = (-v.tx / v.z) / mm.w * w, sy = (-v.ty / v.z) / mm.h * h;
+  var sw = (VW / v.z) / mm.w * w, sh = (VH / v.z) / mm.h * h;
+  tctx.strokeStyle = "rgba(230,207,154,.95)";
+  tctx.lineWidth = 1.4;
+  tctx.strokeRect(Math.max(0,sx), Math.max(0,sy), Math.min(w,sw), Math.min(h,sh));
+  tctx.fillStyle = "rgba(230,207,154,.10)";
+  tctx.fillRect(Math.max(0,sx), Math.max(0,sy), Math.min(w,sw), Math.min(h,sh));
+}
+
+/* ---------- hit testing ---------- */
+function hitAt(x, y){
+  var best = null;
+  for(var i=hits.length-1;i>=0;i--){
+    var h = hits[i];
+    var dx = x - h.x, dy = y - h.y;
+    if(dx*dx + dy*dy <= h.r*h.r){ if(!best || h.kind === "pt") best = h; if(h.kind === "pt") return h; }
+  }
+  return best;
+}
+
+/* ---------- interactions ---------- */
+var drag = null, pointer = {x:0, y:0}, moved = false;
+cv.addEventListener("pointerdown", function(e){
+  try{ cv.setPointerCapture(e.pointerId); }catch(err){}
+  drag = {x:e.clientX, y:e.clientY, tx:view().tx, ty:view().ty};
+  moved = false;
+  cv.classList.add("drag");
+  hideTip();
+});
+cv.addEventListener("pointermove", function(e){
+  var r = cv.getBoundingClientRect();
+  pointer.x = e.clientX - r.left; pointer.y = e.clientY - r.top;
+  if(drag){
+    var dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    if(Math.abs(dx) + Math.abs(dy) > 3) moved = true;
+    var v = view();
+    v.tx = drag.tx + dx; v.ty = drag.ty + dy;
+    schedule();
+    return;
+  }
+  var h = hitAt(pointer.x, pointer.y);
+  if(h){
+    cv.style.cursor = "pointer";
+    showTip(h, pointer.x, pointer.y);
+  } else {
+    cv.style.cursor = "grab";
+    hideTip();
+  }
+});
+cv.addEventListener("pointerup", function(e){
+  cv.classList.remove("drag");
+  var wasDrag = moved;
+  drag = null;
+  if(wasDrag){ save(); return; }
+  var r = cv.getBoundingClientRect();
+  var h = hitAt(e.clientX - r.left, e.clientY - r.top);
+  if(!h) { closeDrawer(); return; }
+  if(h.kind === "cl"){ zoomTo(h.cx, h.cy, 1.9); return; }
+  openPoint(h.p, h.cat);
+});
+cv.addEventListener("wheel", function(e){
+  e.preventDefault();
+  var r = cv.getBoundingClientRect();
+  var f = Math.exp(-e.deltaY * 0.0016);
+  if(Math.abs(e.deltaY) > 40) f = e.deltaY > 0 ? 0.86 : 1.16;
+  zoomAt(e.clientX - r.left, e.clientY - r.top, f);
+  save();
+}, {passive:false});
+cv.addEventListener("dblclick", function(e){
+  var r = cv.getBoundingClientRect();
+  zoomAt(e.clientX - r.left, e.clientY - r.top, 1.85);
+});
+
+function zoomAt(px, py, f){
+  var v = view();
+  var z0 = v.z;
+  v.z = Math.max(0.02, Math.min(7, v.z * f));
+  var ratio = v.z / z0;
+  v.tx = px - (px - v.tx) * ratio;
+  v.ty = py - (py - v.ty) * ratio;
+  clampView(v);
+  schedule();
+}
+function zoomTo(x, y, f){
+  var v = view();
+  var z0 = v.z;
+  v.z = Math.max(0.02, Math.min(7, v.z * f));
+  var ratio = v.z / z0;
+  v.tx = x - (x - v.tx) * ratio;
+  v.ty = y - (y - v.ty) * ratio;
+  clampView(v);
+  schedule();
+}
+function flyTo(imgX, imgY, zTarget){
+  var v = view();
+  var z0 = v.z, z1 = zTarget || Math.max(v.z, 1.4);
+  var x0 = v.tx, y0 = v.ty;
+  var x1 = VW/2 - imgX*z1, y1 = VH/2 - imgY*z1;
+  var t0 = performance.now(), dur = 520;
+  function step(t){
+    var k = Math.min(1, (t - t0) / dur);
+    var e = 1 - Math.pow(1 - k, 3);
+    var vv = view();
+    vv.z = z0 + (z1 - z0) * e;
+    vv.tx = x0 + (x1 - x0) * e;
+    vv.ty = y0 + (y1 - y0) * e;
+    draw();
+    if(k < 1) requestAnimationFrame(step); else save();
+  }
+  requestAnimationFrame(step);
+}
+
+/* ---------- tooltip ---------- */
+var tip = $("tip");
+function showTip(h, x, y){
+  var txt, sub;
+  if(h.kind === "cl"){ txt = h.n + " 个标记"; sub = "点击放大"; }
+  else {
+    var p = h.p, cat = h.cat;
+    txt = p.cn ? (p.cn + " · " + p.t) : p.t;
+    sub = cat.cn + (p.m ? " · 有场景截图" : "");
+  }
+  tip.innerHTML = "";
+  var b = document.createElement("div"); b.textContent = txt; tip.appendChild(b);
+  var s = document.createElement("small"); s.textContent = sub; tip.appendChild(s);
+  tip.classList.add("on");
+  var tw = tip.offsetWidth, th = tip.offsetHeight;
+  tip.style.left = Math.min(VW - tw - 12, Math.max(10, x + 16)) + "px";
+  tip.style.top = Math.min(VH - th - 12, Math.max(10, y + 16)) + "px";
+}
+function hideTip(){ tip.classList.remove("on"); }
+/* ---------- sidebar ---------- */
+function buildTabs(){
+  var wrap = $("tabs"); wrap.innerHTML = "";
+  D.maps.forEach(function(mm){
+    var b = document.createElement("button");
+    b.className = "tab" + (mm.id === st.map ? " on" : "");
+    b.textContent = mm.name;
+    b.onclick = function(){
+      st.map = mm.id; save(); closeDrawer(); buildTabs(); buildLayers(); updateCrumb(); draw();
+      try{ history.replaceState(null, "", "#" + mm.id); }catch(e){}
+    };
+    wrap.appendChild(b);
+  });
+}
+function updateCrumb(){
+  var mm = m();
+  var b = $("crumb").querySelector("b");
+  b.textContent = mm.name;
+  var parts = [];
+  if(mm.regions.length) parts.push(mm.regions.length + " 个区域");
+  parts.push(mm.points.length + " 个地点");
+  parts.push(mm.mediaCount + " 张场景截图");
+  if(mm.id === "hogwarts") parts.push("右上「手绘图」看分区平面图");
+  $("crumbSub").textContent = parts.join(" · ");
+}
+function buildLayers(){
+  var mm = m(), wrap = $("layers");
+  wrap.innerHTML = "";
+  var closed = st.closed || (st.closed = {});
+  var groups = [];
+  GROUP_ORDER.forEach(function(g){
+    var cats = mm.cats.filter(function(c){ return c.g === g; });
+    if(cats.length) groups.push({name:g, cats:cats});
+  });
+  var gi = 0;
+  groups.forEach(function(grp){
+    var off = offSet(mm);
+    var onCount = grp.cats.filter(function(c){ return !off[c.id]; }).length;
+    var box = document.createElement("div");
+    box.className = "grp" + (closed[grp.name] ? " closed" : "");
+    var total = grp.cats.reduce(function(a, c){ return a + c.n; }, 0);
+    var head = document.createElement("div");
+    head.className = "gh";
+    head.innerHTML = "<span class=\"caret\"></span><span class=\"gname\">" + grp.name + "</span>" +
+      "<span class=\"gcount\">" + onCount + "/" + grp.cats.length + " · " + total + "</span>" +
+      "<span class=\"gall\">全开</span>";
+    head.querySelector(".gall").onclick = function(ev){
+      ev.stopPropagation();
+      var allOn = grp.cats.every(function(c){ return !off[c.id]; });
+      grp.cats.forEach(function(c){ setOn(mm, c.id, !allOn); });
+      buildLayers(); draw();
+    };
+    head.onclick = function(){
+      closed[grp.name] = !closed[grp.name];
+      save(); buildLayers();
+    };
+    box.appendChild(head);
+    var cats = document.createElement("div");
+    cats.className = "cats";
+    grp.cats.forEach(function(c){
+      var row = document.createElement("div");
+      row.className = "cat" + (off[c.id] ? " off" : "");
+      var dot = document.createElement("span");
+      dot.className = "dot"; dot.style.background = c.c;
+      var nm = document.createElement("span");
+      nm.className = "nm"; nm.textContent = c.cn; nm.title = c.en;
+      var ct = document.createElement("span");
+      ct.className = "ct"; ct.textContent = c.n;
+      var solo = document.createElement("button");
+      solo.className = "solo"; solo.textContent = "独显";
+      solo.onclick = function(ev){
+        ev.stopPropagation();
+        mm.cats.forEach(function(x){ setOn(mm, x.id, x.id === c.id); });
+        buildLayers(); draw(); toast("只显示：" + c.cn);
+      };
+      row.appendChild(dot); row.appendChild(nm); row.appendChild(solo); row.appendChild(ct);
+      row.onclick = function(){ setOn(mm, c.id, !!off[c.id]); buildLayers(); draw(); };
+      cats.appendChild(row);
+    });
+    box.appendChild(cats);
+    wrap.appendChild(box);
+    gi++;
+  });
+}
+
+/* ---------- search ---------- */
+var qEl = $("q"), resEl = $("results");
+function doSearch(){
+  var q = qEl.value.trim().toLowerCase();
+  if(!q){ resEl.classList.remove("on"); resEl.innerHTML = ""; return; }
+  var mm = m(), out = [];
+  for(var i=0;i<mm.points.length && out.length < 40;i++){
+    var p = mm.points[i];
+    var hay = (p.t + " " + (p.cn || "")).toLowerCase();
+    var cat = mm.byCat[p.c];
+    var hay2 = cat ? (cat.cn + " " + cat.en).toLowerCase() : "";
+    if(hay.indexOf(q) >= 0 || hay2.indexOf(q) >= 0){ out.push(p); }
+  }
+  out = out.slice(0, 10);
+  resEl.innerHTML = "";
+  if(!out.length){
+    var n = document.createElement("div"); n.className = "none";
+    n.textContent = "没有找到匹配的地点"; resEl.appendChild(n);
+  }
+  out.forEach(function(p){
+    var cat = mm.byCat[p.c];
+    var row = document.createElement("div");
+    row.className = "res";
+    var dot = document.createElement("span"); dot.className = "dot";
+    dot.style.cssText = "width:8px;height:8px;border-radius:50%;flex:0 0 auto;background:" + (cat ? cat.c : "#999");
+    var nm = document.createElement("span"); nm.className = "rn";
+    nm.textContent = st.lang === "en" ? (p.t + (p.cn ? " · " + p.cn : "")) : (p.cn ? (p.cn + " · " + p.t) : p.t);
+    var rc = document.createElement("span"); rc.className = "rc"; rc.textContent = cat ? cat.cn : "";
+    row.appendChild(dot); row.appendChild(nm); row.appendChild(rc);
+    row.onclick = function(){
+      resEl.classList.remove("on");
+      if(cat) setOn(mm, cat.id, true);
+      buildLayers();
+      flyTo(p.x, p.y, Math.max(view().z, 1.5));
+      openPoint(p, cat);
+    };
+    resEl.appendChild(row);
+  });
+  resEl.classList.add("on");
+}
+qEl.addEventListener("input", doSearch);
+qEl.addEventListener("focus", doSearch);
+document.addEventListener("click", function(e){
+  if(!e.target.closest(".search")) resEl.classList.remove("on");
+});
+
+/* ---------- drawer ---------- */
+var drawer = $("drawer");
+function esc(s){
+  return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+function md(s){
+  var t = esc(s);
+  t = t.replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>");
+  return t;
+}
+function showRef(refs, it){
+  lbp = null;
+  lbimg.onerror = function(){ lbimg.onerror = null; lbimg.src = it.t; };
+  lbimg.src = it.m;
+  $("lbcap").textContent = refs.cn + " \u00b7 " + refs.en;
+  $("lbprev").style.display = "none"; $("lbnext").style.display = "none";
+  lb.classList.add("on");
+}
+function openPoint(p, cat){
+  var mm = m();
+  cat = cat || mm.byCat[p.c];
+  $("dCat").textContent = cat ? cat.cn : "地点";
+  var chipDot = $("dCat").parentNode.querySelector("i");
+  if(chipDot) chipDot.style.background = cat ? cat.c : "#c8a45c";
+  $("dTitle").textContent = dispName(p);
+  $("dSub").textContent = st.lang === "en" ? (p.cn || (cat ? cat.cn : "")) : (p.t || (cat ? cat.en : ""));
+  var body = $("dBody");
+  body.innerHTML = "";
+  var desc = st.lang === "en" ? p.d : (p.dcn || p.d);
+  if(desc){
+    var sec = document.createElement("div"); sec.className = "dsec";
+    sec.innerHTML = "<h4>说明</h4><div class=\"dtext\">" + md(desc) + "</div>";
+    body.appendChild(sec);
+  }
+  if(desc && p.dcn && p.d && st.lang !== "en"){
+    var raw = document.createElement("details"); raw.className = "dsec";
+    raw.innerHTML = "<summary style=\"cursor:pointer;color:#bfa06a;font-size:11.5px\">英文原文</summary><div class=\"dtext\" style=\"opacity:.68\">" + md(p.d) + "</div>";
+    body.appendChild(raw);
+  }
+  if(p.m && p.m.length){
+    var gs = document.createElement("div"); gs.className = "dsec";
+    gs.innerHTML = "<h4>场景截图 · " + p.m.length + " 张</h4>";
+    var gal = document.createElement("div"); gal.className = "gallery";
+    p.m.forEach(function(url, idx){
+      var d = document.createElement("div"); d.className = "shot";
+      var im = document.createElement("img"); im.src = url; im.loading = "lazy"; im.alt = p.t;
+      im.onerror = function(){ d.style.display = "none"; };
+      d.appendChild(im);
+      d.onclick = function(){ openLightbox(p, idx); };
+      gal.appendChild(d);
+    });
+    gs.appendChild(gal);
+    body.appendChild(gs);
+  } else {
+    var empty = document.createElement("div"); empty.className = "dsec";
+    empty.innerHTML = "<h4>场景截图</h4><div class=\"dtext\" style=\"color:#6d6555\">此处暂未收录该场景的游戏截图。</div>";
+    body.appendChild(empty);
+  }
+  var refs = (window.__HLREFS__ || {})[p.w];
+  if(refs && refs.imgs && refs.imgs.length){
+    var rs = document.createElement("div"); rs.className = "dsec";
+    rs.innerHTML = "<h4>网络参考图 · " + refs.imgs.length + " 张</h4><div class=\"dtext\" style=\"color:#6d6555;font-size:11px\">来自公开网页的实机截图，仅作参考；点击看大图</div>";
+    var rg = document.createElement("div"); rg.className = "gallery";
+    refs.imgs.forEach(function(it){
+      var d = document.createElement("div"); d.className = "shot";
+      var im = document.createElement("img"); im.src = it.t; im.loading = "lazy"; im.alt = refs.cn;
+      im.onerror = function(){ d.style.display = "none"; };
+      d.appendChild(im);
+      d.onclick = function(){ showRef(refs, it); };
+      rg.appendChild(d);
+    });
+    rs.appendChild(rg);
+    body.appendChild(rs);
+  }
+  var acts = document.createElement("div"); acts.className = "drow";
+  var b1 = document.createElement("button"); b1.className = "dlink"; b1.textContent = "◎ 居中查看";
+  b1.onclick = function(){ flyTo(p.x, p.y, Math.max(view().z, 1.2)); };
+  acts.appendChild(b1);
+  if(p.i){
+    var a = document.createElement("a"); a.className = "dlink";
+    a.href = "https://www.ign.com/wikis/hogwarts-legacy/" + encodeURIComponent(p.i);
+    a.target = "_blank"; a.rel = "noreferrer"; a.textContent = "↗ IGN 攻略页";
+    acts.appendChild(a);
+  }
+  if(cat){
+    var b2 = document.createElement("button"); b2.className = "dlink"; b2.textContent = "◈ 只看此类";
+    b2.onclick = function(){
+      mm.cats.forEach(function(x){ setOn(mm, x.id, x.id === cat.id); });
+      buildLayers(); draw(); toast("只显示：" + cat.cn);
+    };
+    acts.appendChild(b2);
+  }
+  body.appendChild(acts);
+  drawer.classList.add("on");
+}
+function openGallery(){
+  var mm = m();
+  var pts = mm.points.filter(function(p){ return p.m && p.m.length; });
+  $("dCat").textContent = "场景截图";
+  var chipDot = $("dCat").parentNode.querySelector("i");
+  if(chipDot) chipDot.style.background = "#e6cf9a";
+  $("dTitle").textContent = "截图图鉴";
+  $("dSub").textContent = mm.name + " · 共 " + pts.length + " 处场景";
+  var body = $("dBody");
+  body.innerHTML = "";
+  var gal = document.createElement("div");
+  gal.className = "gallery";
+  pts.forEach(function(p){
+    var d = document.createElement("div");
+    d.className = "shot";
+    d.title = dispName(p);
+    var im = document.createElement("img");
+    im.src = p.m[0]; im.loading = "lazy"; im.alt = p.t;
+    im.onerror = function(){ d.style.display = "none"; };
+    d.appendChild(im);
+    var tag = document.createElement("span");
+    tag.textContent = dispName(p);
+    tag.style.cssText = "position:absolute;left:0;right:0;bottom:0;padding:4px 6px;font-size:9.5px;color:#f0e6d0;background:linear-gradient(transparent,rgba(6,9,12,.9));white-space:nowrap;overflow:hidden;text-overflow:ellipsis";
+    d.appendChild(tag);
+    d.onclick = function(){ flyTo(p.x, p.y, Math.max(view().z, 1.5)); openPoint(p, mm.byCat[p.c]); };
+    gal.appendChild(d);
+  });
+  body.appendChild(gal);
+  if(!pts.length){ body.innerHTML = "<div class=\"dtext\">这张地图暂时没有收录截图。</div>"; }
+  drawer.classList.add("on");
+}
+function closeDrawer(){ drawer.classList.remove("on"); }
+$("dClose").onclick = closeDrawer;
+
+/* ---------- lightbox ---------- */
+var lb = $("lightbox"), lbimg = $("lbimg"), lbi = 0, lbp = null;
+function openLightbox(p, idx){
+  lbp = p; lbi = idx || 0;
+  lbimg.onerror = null;
+  $("lbprev").style.display = ""; $("lbnext").style.display = "";
+  lbimg.src = p.m[lbi];
+  $("lbcap").textContent = dispName(p) + "  ·  " + (lbi+1) + " / " + p.m.length;
+  lb.classList.add("on");
+}
+function lbStep(d){
+  if(!lbp) return;
+  lbi = (lbi + d + lbp.m.length) % lbp.m.length;
+  lbimg.src = lbp.m[lbi];
+  $("lbcap").textContent = dispName(lbp) + "  ·  " + (lbi+1) + " / " + lbp.m.length;
+}
+$("lbprev").onclick = function(e){ e.stopPropagation(); lbStep(-1); };
+$("lbnext").onclick = function(e){ e.stopPropagation(); lbStep(1); };
+lb.onclick = function(e){ if(e.target === lb) lb.classList.remove("on"); };
+
+/* ---------- toast ---------- */
+var toastT = 0;
+function toast(msg){
+  var t = $("toast"); t.textContent = msg; t.classList.add("on");
+  clearTimeout(toastT); toastT = setTimeout(function(){ t.classList.remove("on"); }, 2200);
+}
+
+/* ---------- toolbar ---------- */
+function syncTools(){
+  $("btnLabels").classList.toggle("on", !!st.labels);
+  $("btnCam").classList.toggle("on", !!st.cams);
+  $("btnBare").classList.toggle("on", !!st.bare);
+  var ab = $("btnAtlas");
+  if(ab) ab.style.display = (m().id === "hogwarts") ? "" : "none";
+  $("vignette").style.opacity = st.bare ? "0.2" : "1";
+}
+$("btnLabels").onclick = function(){ st.labels = !st.labels; save(); syncTools(); draw(); };
+$("btnCam").onclick = function(){ st.cams = !st.cams; save(); syncTools(); draw(); toast(st.cams ? "已开启场景截图标记" : "已隐藏场景截图标记"); };
+function syncLang(){
+  var b = $("btnLang");
+  if(!b) return;
+  b.querySelector(".gl").textContent = st.lang === "en" ? "EN" : "中";
+  b.classList.toggle("on", st.lang === "en");
+  b.title = st.lang === "en" ? "当前：English（点按切回中文）" : "当前：中文（点按切换 English）";
+}
+function toggleLang(){
+  st.lang = st.lang === "en" ? "cn" : "en";
+  save(); syncLang(); buildLayers(); updateCrumb(); draw();
+  if($("drawer").classList.contains("on")) $("drawer").classList.remove("on");
+  toast(st.lang === "en" ? "Language: English" : "语言：中文");
+}
+$("btnLang").onclick = function(){ toggleLang(); };
+$("btnGallery").onclick = function(){ openGallery(); };
+$("btnBare").onclick = function(){ st.bare = !st.bare; save(); syncTools(); draw(); toast(st.bare ? "纯地图模式" : "已恢复标记"); };
+$("zin").onclick = function(){ zoomAt(VW/2, VH/2, 1.28); save(); };
+$("zout").onclick = function(){ zoomAt(VW/2, VH/2, 1/1.28); save(); };
+$("zfit").onclick = function(){ st.views[m().id] = fitView(m()); save(); schedule(); };
+$("allOn").onclick = function(){ m().cats.forEach(function(c){ setOn(m(), c.id, true); }); buildLayers(); draw(); };
+$("allOff").onclick = function(){ m().cats.forEach(function(c){ setOn(m(), c.id, false); }); buildLayers(); draw(); };
+$("allReset").onclick = function(){
+  var mm = m();
+  st.off[mm.id] = defaultOff(mm);
+  st.labels = true; st.cams = true; st.bare = false;
+  st.views[mm.id] = homeView(mm);
+  save(); buildLayers(); syncTools(); draw(); toast("已还原默认图层");
+};
+
+/* ---------- export ---------- */
+$("btnExport").onclick = function(e){
+  e.stopPropagation();
+  var old = $("expMenu");
+  if(old){ old.remove(); return; }
+  var menu = document.createElement("div");
+  menu.className = "menu on"; menu.id = "expMenu";
+  menu.style.cssText = "position:fixed;right:18px;top:60px;z-index:50";
+  [
+    ["当前视图 · 含标记", "所见即所得，2 倍分辨率", function(){ exportPNG(false, true); }],
+    ["当前视图 · 只要底图", "干净的羊皮纸", function(){ exportPNG(false, false); }],
+    ["整张地图 · 含标记", "全部标记一次导出", function(){ exportPNG(true, true); }],
+    ["整张地图 · 只要底图", "无标记，适合当壁纸", function(){ exportPNG(true, false); }]
+  ].forEach(function(row){
+    var b = document.createElement("button");
+    b.innerHTML = row[0] + "<small>" + row[1] + "</small>";
+    b.onclick = function(){ menu.remove(); row[2](); };
+    menu.appendChild(b);
+  });
+  document.body.appendChild(menu);
+  setTimeout(function(){
+    document.addEventListener("click", function once(){
+      var el = $("expMenu"); if(el) el.remove();
+      document.removeEventListener("click", once);
+    });
+  }, 0);
+};
+function download(data, name){
+  var a = document.createElement("a");
+  a.href = data; a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+}
+function buildExport(full, withMarks){
+  var mm = m(), v = view();
+  var W, H, vv, k;
+  if(full){
+    var pad = 70;
+    var zz = Math.min(1, 3200 / mm.w);
+    W = Math.round(mm.w * zz + pad * 2);
+    H = Math.round(mm.h * zz + pad * 2);
+    vv = {tx:pad, ty:pad, z:zz, w:W, h:H};
+    k = 1.15;
+  } else {
+    var s = 2;
+    W = Math.round(VW * s); H = Math.round(VH * s);
+    vv = {tx:v.tx * s, ty:v.ty * s, z:v.z * s, w:W, h:H};
+    k = s;
+  }
+  var off = document.createElement("canvas");
+  off.width = W; off.height = H;
+  var c = off.getContext("2d");
+  drawInto(c, vv, {
+    markers: withMarks && !st.bare,
+    labels: withMarks && !st.bare && st.labels,
+    cams: withMarks && !st.bare && st.cams,
+    cluster: false, k: k, bg: full ? "#0a0d11" : "#070a0e"
+  });
+  if(full){
+    c.save();
+    c.textAlign = "right"; c.textBaseline = "bottom";
+    c.font = "600 " + Math.round(15) + "px " + SERIF;
+    c.fillStyle = "rgba(200,164,92,.55)";
+    c.fillText("霍格沃茨之遗 · " + mm.name, W - 22, H - 18);
+    c.restore();
+  }
+  return { canvas: off, w: W, h: H, mm: mm, full: full, marks: withMarks };
+}
+function exportPNG(full, withMarks){
+  var e = buildExport(full, withMarks);
+  try{
+    var name = "hl-" + e.mm.id + "-" + (full ? "full" : "view") + (withMarks ? "" : "-bare") + ".png";
+    download(e.canvas.toDataURL("image/png"), name);
+    toast("已导出 " + e.w + "×" + e.h + " PNG");
+  }catch(err){ toast("导出失败：" + err.message); }
+}
+
+/* ---------- minimap ---------- */
+$("minimap").addEventListener("pointerdown", function(e){
+  e.stopPropagation();
+  var r = tiny.getBoundingClientRect();
+  var mm = m(), v = view();
+  var fx = (e.clientX - r.left) / r.width, fy = (e.clientY - r.top) / r.height;
+  v.tx = VW/2 - fx * mm.w * v.z;
+  v.ty = VH/2 - fy * mm.h * v.z;
+  clampView(v); schedule(); save();
+});
+
+/* ---------- keyboard ---------- */
+document.addEventListener("keydown", function(e){
+  if(e.target.tagName === "INPUT") { if(e.key === "Escape") e.target.blur(); return; }
+  var v = view();
+  if(e.key === "Escape"){ closeDrawer(); lb.classList.remove("on"); return; }
+  if(e.key === "+" || e.key === "="){ zoomAt(VW/2, VH/2, 1.25); }
+  else if(e.key === "-"){ zoomAt(VW/2, VH/2, 0.8); }
+  else if(e.key === "0"){ st.views[m().id] = fitView(m()); schedule(); }
+  else if(e.key === "ArrowLeft"){ v.tx += 90; clampView(v); schedule(); }
+  else if(e.key === "ArrowRight"){ v.tx -= 90; clampView(v); schedule(); }
+  else if(e.key === "ArrowUp"){ v.ty += 90; clampView(v); schedule(); }
+  else if(e.key === "ArrowDown"){ v.ty -= 90; clampView(v); schedule(); }
+  else if(e.key === "l" || e.key === "L"){ st.labels = !st.labels; save(); syncTools(); draw(); }
+  else if(e.key === "c" || e.key === "C"){ st.cams = !st.cams; save(); syncTools(); draw(); }
+  else if(e.key === "b" || e.key === "B"){ st.bare = !st.bare; save(); syncTools(); draw(); }
+  else if(e.key === "g" || e.key === "G"){ openGallery(); }
+  else if(e.key === "t" || e.key === "T"){ toggleLang(); }
+  else if(e.key === "f" || e.key === "F"){ st.views[m().id] = fitView(m()); schedule(); }
+});
+
+/* ---------- resize ---------- */
+function resize(){
+  var r = stage.getBoundingClientRect();
+  VW = Math.max(1, Math.round(r.width));
+  VH = Math.max(1, Math.round(r.height));
+  DPR = Math.min(window.devicePixelRatio || 1, 2);
+  cv.width = Math.round(VW * DPR);
+  cv.height = Math.round(VH * DPR);
+  cv.style.width = VW + "px";
+  cv.style.height = VH + "px";
+  var v = st.views[m().id];
+  if(!v){ st.views[m().id] = homeView(m()); }
+  draw();
+}
+window.addEventListener("resize", function(){ resize(); });
+
+/* ---------- boot ---------- */
+function hideBoot(){
+  var b = $("boot");
+  if(!b || b.getAttribute("data-hid")) return;
+  b.setAttribute("data-hid", "1");
+  b.classList.add("off");
+  setTimeout(function(){ b.style.display = "none"; }, 900);
+}
+function preload(){
+  var keys = Object.keys(IMG), left = keys.length, done = 0;
+  if(!left){ hideBoot(); return; }
+  keys.forEach(function(k){
+    var im = new Image();
+    im.onload = im.onerror = function(){
+      done++;
+      if(done >= left){
+        IMGOBJ = {};
+        keys.forEach(function(x){ if(IMG[x + "_img"]) IMGOBJ[x] = IMG[x + "_img"]; });
+        hideBoot();
+        resize(); buildTabs(); buildLayers(); updateCrumb(); syncTools();
+        runDemo();
+      }
+    };
+    im.src = IMG[k];
+    IMG[k + "_img"] = im;
+  });
+}
+function showCanvas(canvas){
+  var wrap = document.createElement("div");
+  wrap.style.cssText = "position:fixed;inset:0;z-index:200;background:#05070a;display:grid;place-items:center";
+  var im = document.createElement("img");
+  im.src = canvas.toDataURL("image/png");
+  im.style.cssText = "max-width:96vw;max-height:96vh;border:1px solid #c8a45c";
+  wrap.appendChild(im);
+  document.body.appendChild(wrap);
+}
+function runDemo(){
+  var d = new URLSearchParams(location.search).get("demo");
+  var mq0 = location.search.match(/[?&]pt=([^&#]+)/);
+  if(mq0){
+    var want0 = decodeURIComponent(mq0[1]), pts0 = m().points, hit0 = null;
+    for(var qi0=0;qi0<pts0.length;qi0++){ if(pts0[qi0].cn === want0 || pts0[qi0].t === want0){ hit0 = pts0[qi0]; break; } }
+    if(hit0){ flyTo(hit0.x, hit0.y, Math.max(view().z, 1.1)); openPoint(hit0); }
+  }
+  if(!d) return;
+  if(d === "drawer"){
+    var mm = m(), p = null, cat = null;
+    for(var i=0;i<mm.points.length;i++){ if(mm.points[i].m){ p = mm.points[i]; cat = mm.byCat[p.c]; break; } }
+    if(p){
+      var v = view();
+      v.z = Math.max(v.z, 1.05);
+      v.tx = VW/2 - p.x*v.z;
+      v.ty = VH/2 - p.y*v.z;
+      draw();
+      openPoint(p, cat);
+    }
+  }
+  if(d === "gallery"){ openGallery(); }
+  if(d.indexOf("zoom") === 0){
+    var zzz = parseFloat(d.slice(4)) || 3;
+    var v4 = view();
+    v4.z = fitZ() * zzz;
+    v4.tx = VW/2 - (m().w * 0.5) * v4.z;
+    v4.ty = VH/2 - (m().h * 0.44) * v4.z;
+    clampView(v4); draw();
+  }
+  var mq = location.search.match(/[?&]pt=([^&#]+)/);
+  if(mq){
+    var want = decodeURIComponent(mq[1]);
+    var pts = m().points, hitP = null;
+    for(var qi=0;qi<pts.length;qi++){ if(pts[qi].cn === want || pts[qi].t === want){ hitP = pts[qi]; break; } }
+    if(hitP){ flyTo(hitP.x, hitP.y, Math.max(view().z, 1.1)); openPoint(hitP); }
+  }
+  if(d === "acc"){
+    for(var ai=0;ai<6;ai++){ var va = view(); va.z = va.z * 1.18; clampView(va); draw(); }
+  }
+  if(d === "bare"){ st.bare = true; save(); syncTools(); draw(); }
+  if(d === "view"){ showCanvas(buildExport(false, true).canvas); }
+  if(d === "lb"){
+    var mm5 = m(), p5 = null;
+    for(var j5=0;j5<mm5.points.length;j5++){ if(mm5.points[j5].m){ p5 = mm5.points[j5]; break; } }
+    if(p5){ openPoint(p5, mm5.byCat[p5.c]); openLightbox(p5, 0); }
+  }
+  if(d === "hit"){
+    var mm3 = m(), p3 = null;
+    for(var j=0;j<mm3.points.length;j++){ if(mm3.points[j].m){ p3 = mm3.points[j]; break; } }
+    if(p3){
+      var v3 = view();
+      v3.z = Math.max(v3.z, 1.05);
+      v3.tx = VW/2 - p3.x*v3.z; v3.ty = VH/2 - p3.y*v3.z;
+      draw();
+      var sx3 = VW/2, sy3 = VH/2, rr = cv.getBoundingClientRect();
+      try{
+        cv.dispatchEvent(new PointerEvent("pointerdown", {clientX:rr.left+sx3, clientY:rr.top+sy3, pointerId:1, bubbles:true}));
+        cv.dispatchEvent(new PointerEvent("pointerup", {clientX:rr.left+sx3, clientY:rr.top+sy3, pointerId:1, bubbles:true}));
+      }catch(err){ toast("hit err " + err.message); }
+    }
+  }
+  if(d === "export"){ showCanvas(buildExport(true, true).canvas); }
+  if(d === "view"){ showCanvas(buildExport(false, true).canvas); }
+}
+function init(){
+  setTimeout(hideBoot, 4000);
+  var h = (location.hash || "").replace("#", "");
+  if(MAPS[h]) st.map = h;
+  var qlang = (location.search.match(/[?&]lang=([a-z]{2})/) || [])[1];
+  if(qlang === "en" || qlang === "cn") st.lang = qlang;
+  syncTools(); syncLang();
+  buildTabs(); buildLayers(); updateCrumb();
+  resize();
+  preload();
+}
+init();
+})();(function(){
+  var A = window.__HLATLAS__, IMGS = window.__HLATLASIMG__ || {};
+  var box = document.getElementById("atlas");
+  if(!A || !box) return;
+  var listEl = document.getElementById("atList"), viewEl = document.getElementById("atView"),
+      imgEl = document.getElementById("atImg"), subEl = document.getElementById("atSub"),
+      layerEl = document.getElementById("atLayer"), dotsEl = document.getElementById("atDots"),
+      panelEl = document.getElementById("atPanel"), apTitle = document.getElementById("apTitle"),
+      apSub = document.getElementById("apSub"), apList = document.getElementById("apList"),
+      apFilters = document.getElementById("apFilters");
+
+  var items = A.items || [], marks = A.markers || [], cur = 0, z = 1, tx = 0, ty = 0;
+  var activeBucket = null, gFilter = null, dotsBuilt = false;
+  var GN = ["地点", "收集品", "任务", "物品", "生物", "其他"];
+  var GC = { "地点": "#4fb3a5", "收集品": "#c8a45c", "任务": "#9b7fd4", "物品": "#5b9bd5", "生物": "#c0564f", "其他": "#7d8b99" };
+
+  function curItem(){ return items[cur] || { w:1000, h:1000 }; }
+  function isOverview(){ return items[cur] && items[cur].k === A.overviewKey; }
+  function apply(){
+    layerEl.style.transform = "translate(" + tx + "px," + ty + "px) scale(" + z + ")";
+    layerEl.style.setProperty("--z", z);
+    layerEl.classList.toggle("lbl", z >= 1.0);
+  }
+  function boxSize(){ return { w: viewEl.clientWidth, h: viewEl.clientHeight }; }
+  function fit(){
+    var it = curItem(), b = boxSize();
+    var s = Math.min(b.w / it.w, b.h / it.h) * 0.97;
+    if(!isFinite(s) || s <= 0) s = 1;
+    z = s; tx = (b.w - it.w * z) / 2; ty = (b.h - it.h * z) / 2; apply();
+  }
+  function oneToOne(){
+    var it = curItem(), b = boxSize();
+    z = 1; tx = (b.w - it.w) / 2; ty = (b.h - it.h) / 2; apply();
+  }
+  function zoomAt(cx, cy, f){
+    var nz = Math.max(0.12, Math.min(9, z * f));
+    tx = cx - (cx - tx) * (nz / z);
+    ty = cy - (cy - ty) * (nz / z);
+    z = nz; apply();
+  }
+  function clearDots(){ dotsEl.innerHTML = ""; dotsBuilt = false; }
+  function buildDots(){
+    if(dotsBuilt || !isOverview() || !marks.length) return;
+    var frag = document.createDocumentFragment();
+    marks.forEach(function(bk, i){
+      var d = document.createElement("div");
+      d.className = "atdot";
+      d.style.left = bk.x + "px";
+      d.style.top = bk.y + "px";
+      d.setAttribute("data-b", i);
+      d.innerHTML = bk.n + "<em>" + bk.cn + "</em>";
+      frag.appendChild(d);
+    });
+    dotsEl.appendChild(frag);
+    dotsBuilt = true;
+    if(z < 1.2) {} // keep as is
+  }
+  function showPanel(bk){
+    activeBucket = bk;
+    panelEl.classList.add("on");
+    apTitle.textContent = bk.cn;
+    apSub.textContent = bk.en + " · " + bk.n + " 个标记";
+    renderList();
+    var ds = dotsEl.querySelectorAll(".atdot");
+    for(var i = 0; i < ds.length; i++) ds[i].classList.toggle("on", +ds[i].getAttribute("data-b") === marks.indexOf(bk));
+  }
+  function hidePanel(){
+    activeBucket = null; panelEl.classList.remove("on");
+    var ds = dotsEl.querySelectorAll(".atdot");
+    for(var i = 0; i < ds.length; i++) ds[i].classList.remove("on");
+  }
+  function renderFilters(){
+    var present = {};
+    if(activeBucket) activeBucket.pts.forEach(function(p){ present[p.g] = 1; });
+    var keys = GN.filter(function(k){ return present[k]; });
+    if(!keys.length) keys = GN;
+    var h = '<button class="' + (gFilter ? "" : "on") + '" data-g="">全部</button>';
+    keys.forEach(function(k){
+      h += '<button class="' + (gFilter === k ? "on" : "") + '" data-g="' + k + '"><i style="background:' +
+        (GC[k] || "#888") + '"></i> ' + k + '</button>';
+    });
+    apFilters.innerHTML = h;
+  }
+  function renderList(){
+    if(!activeBucket) return;
+    renderFilters();
+    var pts = activeBucket.pts.filter(function(p){ return !gFilter || p.g === gFilter; });
+    if(!pts.length){ apList.innerHTML = '<div class="none">这个分区没有该类标记。</div>'; return; }
+    var order = { "地点":0, "任务":1, "生物":2, "收集品":3, "物品":4, "其他":5 };
+    pts.sort(function(a, b){ return (order[a.g]||9) - (order[b.g]||9); });
+    apList.innerHTML = pts.map(function(p, i){
+      var nm = p.cn || p.t;
+      return '<div class="row" data-i="' + i + '">' +
+        '<i style="background:' + (GC[p.g] || "#888") + '"></i>' +
+        '<span>' + nm + '</span>' +
+        '<em>' + (p.m ? "▣ " + p.m : p.c) + '</em></div>';
+    }).join("");
+    apList.onclick = function(e){
+      var r = e.target.closest(".row"); if(!r) return;
+      var idx = +r.getAttribute("data-i");
+      var p = pts[idx];
+      if(p.mu) openLb(p);
+      else toastInfo(p);
+    };
+  }
+  function openLb(p){
+    var lb = document.getElementById("lightbox");
+    var im = document.getElementById("lbimg"), cap = document.getElementById("lbcap");
+    im.src = p.mu; cap.textContent = (p.cn || p.t) + (p.c ? " · " + p.c : "");
+    var pv = document.getElementById("lbprev"), nx = document.getElementById("lbnext");
+    if(pv) pv.style.display = "none";
+    if(nx) nx.style.display = "none";
+    lb.classList.add("on");
+  }
+  function toastInfo(p){
+    var t = document.getElementById("toast");
+    if(!t) return;
+    var txt = (p.dcn || p.d || "").replace(/\*\*/g, "").replace(/\s+/g, " ").slice(0, 120);
+    t.textContent = (p.cn || p.t) + " · " + (p.c || "") + (txt ? " — " + txt : "");
+    t.classList.add("on");
+    clearTimeout(toastInfo._t);
+    toastInfo._t = setTimeout(function(){ t.classList.remove("on"); }, 3200);
+  }
+  function select(i){
+    if(i < 0 || i >= items.length) return;
+    cur = i;
+    var it = items[i];
+    layerEl.style.width = it.w + "px";
+    layerEl.style.height = it.h + "px";
+    imgEl.style.width = it.w + "px";
+    imgEl.style.height = it.h + "px";
+    imgEl.src = IMGS[it.k] || "";
+    subEl.textContent = it.en + (isOverview() ? " · 点数字圆牌查看该区标记" : "") + " · " + it.w + "×" + it.h + " · 制图 game-maps.com";
+    clearDots();
+    hidePanel();
+    if(isOverview()) buildDots();
+    var btns = listEl.querySelectorAll("button[data-i]");
+    for(var j = 0; j < btns.length; j++){
+      btns[j].classList.toggle("on", +btns[j].getAttribute("data-i") === i);
+    }
+    fit();
+  }
+  function buildList(){
+    var groups = A.groups || [];
+    var html = "";
+    groups.forEach(function(g){
+      html += '<div class="grp">' + g.name + '</div>';
+      g.items.forEach(function(idx){
+        var it = items[idx];
+        html += '<button data-i="' + idx + '"><span>' + it.cn + '</span><em>' + (it.en || "") + '</em></button>';
+      });
+    });
+    listEl.innerHTML = html;
+    listEl.onclick = function(e){
+      var b = e.target.closest("button[data-i]");
+      if(b) select(+b.getAttribute("data-i"));
+    };
+  }
+  function open(){
+    box.classList.add("on");
+    if(!listEl.children.length) buildList();
+    if(!imgEl.src) select(0); else { buildDots(); fit(); }
+    setTimeout(fit, 60);
+  }
+  function close(){ box.classList.remove("on"); }
+
+  document.getElementById("atClose").onclick = close;
+  document.getElementById("atFit").onclick = fit;
+  document.getElementById("atOne").onclick = oneToOne;
+  document.getElementById("apClose").onclick = hidePanel;
+  var btn = document.getElementById("btnAtlas");
+  if(btn) btn.onclick = open;
+
+  dotsEl.addEventListener("click", function(e){
+    var d = e.target.closest(".atdot");
+    if(!d) return;
+    showPanel(marks[+d.getAttribute("data-b")]);
+  });
+  apFilters.addEventListener("click", function(e){
+    var b = e.target.closest("button[data-g]");
+    if(!b) return;
+    gFilter = b.getAttribute("data-g") || null;
+    renderList();
+  });
+
+  viewEl.addEventListener("wheel", function(e){
+    e.preventDefault();
+    var r = viewEl.getBoundingClientRect();
+    zoomAt(e.clientX - r.left, e.clientY - r.top, e.deltaY < 0 ? 1.18 : 1 / 1.18);
+  }, { passive:false });
+
+  var drag = null;
+  viewEl.addEventListener("pointerdown", function(e){
+    if(e.button !== 0) return;
+    if(e.target.closest(".atdot")) return;
+    drag = { x:e.clientX, y:e.clientY, tx:tx, ty:ty };
+    viewEl.classList.add("grabbing");
+    try{ viewEl.setPointerCapture(e.pointerId); }catch(err){}
+  });
+  viewEl.addEventListener("pointermove", function(e){
+    if(!drag) return;
+    tx = drag.tx + (e.clientX - drag.x);
+    ty = drag.ty + (e.clientY - drag.y);
+    apply();
+  });
+  function endDrag(){ drag = null; viewEl.classList.remove("grabbing"); }
+  viewEl.addEventListener("pointerup", endDrag);
+  viewEl.addEventListener("pointercancel", endDrag);
+  viewEl.addEventListener("dblclick", function(e){
+    var r = viewEl.getBoundingClientRect();
+    zoomAt(e.clientX - r.left, e.clientY - r.top, 1.6);
+  });
+
+  window.addEventListener("keydown", function(e){
+    if(!box.classList.contains("on")) return;
+    var lb = document.getElementById("lightbox");
+    if(e.key === "Escape"){
+      if(lb && lb.classList.contains("on")){ lb.classList.remove("on"); return; }
+      if(panelEl.classList.contains("on")){ hidePanel(); return; }
+      close(); return;
+    }
+    if(e.key === "ArrowRight"){ select(cur + 1); return; }
+    if(e.key === "ArrowLeft"){ select(cur - 1); return; }
+    if(e.key === "0"){ fit(); return; }
+  });
+  window.addEventListener("resize", function(){
+    if(box.classList.contains("on")) fit();
+  });
+
+  var dm = (location.search.match(/[?&]demo=atlas(?:-(\d+))?/) || []);
+  if(dm && dm[0]){
+    setTimeout(function(){
+      open();
+      if(dm[1]) select(+dm[1]);
+      if(/atlasdot/.test(location.search) && marks.length) setTimeout(function(){
+        showPanel(marks[0]);
+        panelEl.style.transition = "none";
+        panelEl.style.width = "330px";
+      }, 300);
+    }, 1200);
+  }
+})();
+
+})();
+</script>
+</body>
+</html>
