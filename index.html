@@ -172,6 +172,13 @@ button{font-family:inherit;color:inherit;background:none;border:none;cursor:poin
 #boot{position:fixed;inset:0;z-index:120;background:radial-gradient(circle at 50% 45%,#151b24,#070a0e 70%);
   display:grid;place-items:center;transition:opacity .6s,visibility .6s}
 #boot.off{opacity:0;visibility:hidden}
+.bfail{max-width:380px;text-align:center;font-size:12px;color:#c9bda3;line-height:1.9}
+.bfail b{display:block;font-family:var(--serif);font-size:16px;letter-spacing:.12em;color:#e6cf9a;margin-bottom:12px}
+.bfail .fmsg{font-size:11px;color:#8b8070;word-break:break-all;margin-bottom:18px}
+.bfail .frow{display:flex;gap:10px;justify-content:center}
+.bfail .fbtn{display:inline-block;padding:8px 16px;border:1px solid rgba(200,164,92,.45);border-radius:999px;
+  background:rgba(200,164,92,.08);color:#e6cf9a;font-size:11.5px;letter-spacing:.06em;cursor:pointer;text-decoration:none}
+.bfail .fbtn:hover{background:rgba(200,164,92,.18)}
 .bootin{text-align:center}
 .bootin .rune{width:58px;height:58px;margin:0 auto 20px;border-radius:50%;border:1px solid rgba(200,164,92,.25);
   border-top-color:var(--gold2);animation:spin 1.6s linear infinite}
@@ -326,26 +333,68 @@ button{font-family:inherit;color:inherit;background:none;border:none;cursor:poin
   </div>
 </div>
 <div id="toast"></div>
-<div id="boot"><div class="bootin"><div class="rune"></div><h1>霍格沃茨之遗</h1><p>正在展开地图…</p></div></div>
+<div id="boot"><div class="bootin"><div class="rune"></div><h1>霍格沃茨之遗</h1><p class="btip">正在展开地图…</p></div></div>
 <script>
 window.__HL_WEB__ = 1;
-window.__hlBoot = Promise.all([
-  fetch('data.json').then(function(r){return r.json();}),
-  fetch('refs.json').then(function(r){return r.json();}),
-  fetch('atlas.json').then(function(r){return r.json();})
-]).then(function(res){
-  window.__HLDATA__ = res[0];
-  window.__HLREFS__ = res[1];
-  window.__HLATLAS__ = res[2];
-  window.__HLIMG__ = { world: 'assets/map_world.webp', hogwarts: 'assets/map_hogwarts.webp', hogsmeade: 'assets/map_hogsmeade.webp' };
-  var imgs = {};
-  window.__HLATLAS__.items.forEach(function(it){ imgs[it.k] = 'assets/atlas/' + it.k + '.webp'; });
-  window.__HLATLASIMG__ = imgs;
-  return true;
-}).catch(function(e){ console.error('boot failed', e); });
+(function(){
+  function tip(t){ try{ var e=document.querySelector('#boot .btip'); if(e) e.textContent = t; }catch(x){} }
+  window.__hlFail = function(err){
+    var msg = (err && (err.message || err)) || 'unknown';
+    var b = document.getElementById('boot');
+    if(b){
+      b.classList.remove('off'); b.style.display = '';
+      b.innerHTML = '';
+      var box = document.createElement('div');
+      box.className = 'bfail';
+      box.innerHTML = '<b>地图没能加载出来</b><div class="fmsg"></div>'
+        + '<div class="frow"><button class="fbtn" id="fretry">重试</button>'
+        + '<a class="fbtn" href="standalone.html">单文件版</a></div>';
+      b.appendChild(box);
+      box.querySelector('.fmsg').textContent = String(msg);
+      var r = box.querySelector('#fretry');
+      if(r) r.onclick = function(){ location.reload(); };
+    }
+    try{ console.error('[hlmap]', err); }catch(x){}
+  };
+  function jget(u, ms){
+    return new Promise(function(res, rej){
+      var done = false;
+      var to = setTimeout(function(){ if(!done){ done = true; rej(new Error('请求超时 ' + u)); } }, ms || 15000);
+      fetch(u, {cache:'no-cache'}).then(function(r){
+        if(!r.ok){ throw new Error('HTTP ' + r.status + ' ' + u); }
+        return r.json();
+      }).then(function(j){ if(!done){ done = true; clearTimeout(to); res(j); } })
+        .catch(function(e){ if(!done){ done = true; clearTimeout(to); rej(e); } });
+    });
+  }
+  tip('正在读取地图数据…');
+  window.__hlBoot = jget('data.json').then(function(d){
+    window.__HLDATA__ = d;
+    tip('正在准备图层与参考图…');
+    return Promise.all([
+      jget('refs.json', 8000).catch(function(){ return {}; }),
+      jget('atlas.json', 8000).catch(function(){ return {items:[]}; })
+    ]);
+  }).then(function(r){
+    window.__HLREFS__ = r[0] || {};
+    var at = r[1] || {items:[]};
+    window.__HLATLAS__ = at;
+    window.__HLIMG__ = { world:'assets/map_world.webp', hogwarts:'assets/map_hogwarts.webp', hogsmeade:'assets/map_hogsmeade.webp' };
+    var imgs = {};
+    (at.items || []).forEach(function(it){ imgs[it.k] = 'assets/atlas/' + it.k + '.webp'; });
+    window.__HLATLASIMG__ = imgs;
+    tip('正在展开地图…');
+    return true;
+  });
+  window.addEventListener('error', function(e){
+    try{ window.__hlFail(e.error || (e.filename ? (e.filename + ':' + e.lineno + ' ' + e.message) : e.message)); }catch(x){}
+  });
+  window.addEventListener('unhandledrejection', function(e){ try{ window.__hlFail(e.reason); }catch(x){} });
+})();
 </script>
 <script>
-(async function(){ await window.__hlBoot;
+(async function(){ try {
+ await window.__hlBoot;
 (function(){
 "use strict";
 var D = window.__HLDATA__, IMG = window.__HLIMG__;
@@ -1606,7 +1655,7 @@ init();
   }
 })();
 
-})();
+} catch(e){ window.__hlFail(e); } })();
 </script>
 </body>
 </html>
