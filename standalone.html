@@ -718,8 +718,12 @@ var VW = 0, VH = 0, DPR = 1, hits = [], visibleCount = 0, raf = 0;
 function m(){ return MAPS[st.map]; }
 function view(){
   var mm = m();
-  if(!st.views[mm.id]) st.views[mm.id] = homeView(mm);
-  return st.views[mm.id];
+  var v = st.views[mm.id];
+  if(!v || !isFinite(v.z) || !isFinite(v.tx) || !isFinite(v.ty) || v.z <= 0){
+    v = homeView(mm);
+    st.views[mm.id] = v;
+  }
+  return v;
 }
 function homeView(mm){
   var v = fitView(mm);
@@ -739,9 +743,16 @@ function clampView(v){
   var minZ = Math.min(fitZ() * 0.55, 0.5), maxZ = 7;
   v.z = Math.max(minZ, Math.min(maxZ, v.z));
   var iw = mm.w * v.z, ih = mm.h * v.z;
-  var padX = VW * 0.62, padY = VH * 0.62;
-  if(iw < VW) v.tx = (VW - iw) / 2; else v.tx = Math.min(padX, Math.max(VW - iw - padX, v.tx));
-  if(ih < VH) v.ty = (VH - ih) / 2; else v.ty = Math.min(padY, Math.max(VH - ih - padY, v.ty));
+  if(iw < VW){ v.tx = (VW - iw) / 2; }
+  if(ih < VH){ v.ty = (VH - ih) / 2; }
+  // keep the map's centre close to the viewport centre so it can never be
+  // panned into an empty screen (this was why a restored view looked blank)
+  var cx = v.tx + iw / 2, cy = v.ty + ih / 2;
+  var mx = VW * 0.55, my = VH * 0.55;
+  cx = Math.max(VW / 2 - mx, Math.min(VW / 2 + mx, cx));
+  cy = Math.max(VH / 2 - my, Math.min(VH / 2 + my, cy));
+  if(iw >= VW) v.tx = cx - iw / 2;
+  if(ih >= VH) v.ty = cy - ih / 2;
   return v;
 }
 function schedule(){ if(raf) return; raf = requestAnimationFrame(function(){ raf = 0; draw(); }); }
@@ -1665,6 +1676,9 @@ function runDemo(){
 }
 function init(){
   setTimeout(hideBoot, 4000);
+  // 每次打开都从默认视角开始：旧版本会把上次的缩放/拖拽位置存下来，
+  // 换个窗口大小再打开就可能停在空白处，只能靠「还原」救回来。
+  st.views = {};
   var h = (location.hash || "").replace("#", "");
   if(MAPS[h]) st.map = h;
   var qlang = (location.search.match(/[?&]lang=([a-z]{2})/) || [])[1];
@@ -1673,6 +1687,18 @@ function init(){
   buildTabs(); buildLayers(); updateCrumb();
   resize();
   preload();
+  if(st.bare) setTimeout(function(){ toast("当前是纯地图模式，按 B 恢复标记"); }, 1400);
+  (function(){
+    var mm = m(), off = offSet(mm), on = 0;
+    mm.cats.forEach(function(c){ if(!off[c.id]) on++; });
+    if(!on){
+      st.off[mm.id] = defaultOff(mm);
+      save();
+      setTimeout(function(){ toast("图层已恢复默认（上次全部关闭了）"); }, 1800);
+      buildLayers();
+      draw();
+    }
+  })();
 }
 init();
 })();(function(){
